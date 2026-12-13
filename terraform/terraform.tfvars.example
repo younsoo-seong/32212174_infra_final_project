@@ -1,0 +1,17 @@
+# Copy this file to terraform.tfvars and fill in real values locally.
+# Never commit terraform.tfvars to Git.
+
+api_url              = "https://cloud.example.invalid/client/api"
+api_key              = "YOUR_SOLID_CLOUD_API_KEY"
+secret_key           = "YOUR_SOLID_CLOUD_SECRET_KEY"
+zone_name            = "DKU"
+template_name        = "Ubuntu_24.04"
+shared_network_id    = "YOUR_SHARED_NETWORK_UUID"
+ssh_public_key       = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPlaceholderExampleKeyOnly user@clearledger"
+# Solid Cloud VPN 환경에서는 VPN 게이트웨이 SNAT IP(예: 10.0.0.10/32) 또는 본인 접근 소스 IP/32 입력
+admin_cidr           = "203.0.113.10/32"
+project_tag          = "clearledger"
+environment          = "prod"
+small_offering_name  = "Large"
+medium_offering_name = "XLarge"
+network_cidr         = "10.0.0.0/8"
