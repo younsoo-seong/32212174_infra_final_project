@@ -13,7 +13,7 @@
 
 ## 2. 핵심 기능
 
-ClearLedger는 다중 웹 서버(`web01`, `web02`) 로드밸런싱 환경에서도 세션이 유지되도록 **Stateless JWT(`Authorization: Bearer <token>`) 인증**과 **모임별 5단계 RBAC(`OWNER` 회장 · `VICE_OWNER` 부회장 · `TREASURER` 총무 · `AUDITOR` 감사 · `MEMBER` 모임원)**를 기반으로 동작합니다.
+ClearLedger는 다중 웹 서버(`web01`, `web02`) 로드밸런싱 환경에서도 세션이 유지되도록 **Stateless JWT 인증**(`Authorization: Bearer <token>`)과 **모임별 5단계 RBAC**(`OWNER` 회장 · `VICE_OWNER` 부회장 · `TREASURER` 총무 · `AUDITOR` 감사 · `MEMBER` 모임원)를 기반으로 동작합니다.
 
 | 구분 | 메서드 및 경로 | 접근 권한 | 핵심 동작 및 요구사항 |
 | :--- | :--- | :--- | :--- |
@@ -68,7 +68,7 @@ Solid Cloud 할당 한도 **24 vCPU / 48 GiB RAM** 중 **20 vCPU / 40 GiB RAM**�
 | `lb01` | Large (4 vCPU / 8 GiB) | 경계 (DMZ) | Nginx 리버스 프록시 및 로드밸런서, TLS(443, 80→301) 종단, 업로드 크기 제한, Rate Limit |
 | `web01` | Large (4 vCPU / 8 GiB) | 내부망 | Stateless ClearLedger 앱 컨테이너 (1호기) |
 | `web02` | Large (4 vCPU / 8 GiB) | 내부망 | Stateless ClearLedger 앱 컨테이너 (2호기, 이중화) |
-| `data01` | XLarge (8 vCPU / 16 GiB) | 내부망 | DB (MariaDB/PostgreSQL) + Redis (`requirepass` 활성화) + 영수증 공유 스토리지 (MinIO 또는 공유 볼륨) + Prometheus/Grafana 통합 배치 *(향후 운영 확장 시 관측 서버 별도 분리 대상)* |
+| `data01` | XLarge (8 vCPU / 16 GiB) | 내부망 | MariaDB 11.4 + Redis 7.4 (`requirepass` 활성화) + 영수증 공유 스토리지 (SeaweedFS 3.79 S3 호환) + Prometheus/Grafana 통합 배치 *(향후 운영 확장 시 관측 서버 별도 분리 대상)* |
 | **합계** | **20 vCPU / 40 GiB** | — | 한도(24 vCPU / 48 GiB) 대비 **4 vCPU / 8 GiB** 여유 확보 |
 
 ---
@@ -97,11 +97,10 @@ Solid Cloud 할당 한도 **24 vCPU / 48 GiB RAM** 중 **20 vCPU / 40 GiB RAM**�
 
 | Phase | 브랜치명 | 주요 산출물 및 목표 | 진행 현황 |
 | :--- | :--- | :--- | :--- |
-| **Phase 0** | `chore/init-setup` | `.gitignore`, `GEMINI.md`, `PROJECT_SPEC.md`, `README.md`, `ai-log.md`, `THIRD_PARTY.md` 초기 보안 방어선 및 명세 세팅 | **완료** |
-| **Phase 1** | `feat/clearledger-app` | ClearLedger 백엔드(`app/backend/`)·프론트엔드(`app/frontend/`) 분리 풀스택 웹(JWT·모임·5단계 RBAC·장부/증빙·감사로그·Redis 캐싱·`/healthz`·`/metrics`) | **완료** |
-| **Phase 2** | `feat/clearledger-app` | 멀티스테이지 비루트(`USER 10001`, `/home/appuser`) `Dockerfile` 2종, `app/docker-compose.local.yml`, Trivy 이미지 스캔 `HIGH`/`CRITICAL` 0건 및 E2E 재현 검증 | **완료** |
-| **Phase 3** | `feat/terraform-infra` | Solid Cloud IaC (`main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars.example`), 네트워크 격리·보안그룹, `fmt`/`validate`/`trivy config` 통과 | 예정 |
-| **Phase 4** | `feat/deploy-tls-lb` | `lb01` Nginx TLS(443, 80→301)·로드밸런싱·업로드 제한, `web01`/`web02` 배포, `data01` 데이터 계층 구축 및 End-to-End 검증 | 예정 |
-| **Phase 5** | `feat/observability-backup` | Prometheus/Grafana 대시보드·알람 구성, DB·영수증 자동 백업 및 RPO/RTO 복구 리허설 | 예정 |
-| **Phase 6** | `feat/scenarios-loadtest` | k6 부하 테스트(동접 200명 기준), S4 보안 사고 대응 및 S1 웹 장애 페일오버 시나리오 실행·측정 | 예정 |
-| **Phase 7** | `docs/final-polish` | 최종 검증 수치 반영, `README.md`·`ai-log.md`·`THIRD_PARTY.md` 마감, 제출물 최종 점검 | 예정 |
+| **Phase 0** | `main` | `.gitignore`, `GEMINI.md`, `PROJECT_SPEC.md` 초기 보안 방어선 및 단일 진실 공급원 명세 세팅 | **완료** |
+| **Phase 1~2** | `feat/clearledger-app` | ClearLedger 백엔드·프론트엔드 분리 풀스택 웹, 멀티스테이지 비루트(`USER 10001`) `Dockerfile`, Trivy 이미지 스캔 `HIGH`/`CRITICAL` 0건 검증 | **완료** |
+| **Phase 3** | `infra/terraform-iac` | Solid Cloud IaC (`terraform/`), 계층별 UFW 격리, 커스텀 Rego 정책(`policies/*.rego`), `fmt`/`validate`/`trivy config` 통과 | **완료** |
+| **Phase 4** | `feat/ops-automation` | Ansible 4노드 무개입 자동 프로비저닝(`lb01` TLS/LB, `web01`/`web02` 이중화, `data01` DB·Redis·SeaweedFS·Prometheus·Grafana, 자동 백업/복구) | **완료** |
+| **Phase 5** | `ci/devsecops-pipeline` | GitHub Actions DevSecOps 파이프라인 (`terraform fmt/validate`, Trivy Rego PaC, `gitleaks` 시크릿 스캔) 구축 | **완료** |
+| **Phase 6** | `test/k6-verification` · `docs/incident-scenarios` | k6 부하/페일오버 테스트, 백업·복구 RPO/RTO 실측, S1 웹 노드 장애 및 S4 더미 토큰 유출·Rate Limit 대응 포스트모템 | **완료** |
+| **Phase 7** | `docs/final-report` · `docs/report-polish` | 최종 보고서(`docs/REPORT.md`·`REPORT.pdf`), `README.md`, `ai-log.md`, `THIRD_PARTY.md` 정합성 마감 및 제출물 최종 검수 | **완료** |
